@@ -13,7 +13,7 @@ import {
   type VideoPlan,
   type VideoType,
 } from "@/lib/engine";
-import { exportVideo, type ExportResult } from "@/lib/exporter";
+import { exportVideo, RESOLUTIONS, type ExportFormat, type ExportResolution, type ExportResult } from "@/lib/exporter";
 
 const BRAND_SWATCHES = ["#059669", "#0ea5e9", "#7c3aed", "#db2777", "#ea580c", "#111827"];
 const TYPE_OPTIONS: { value: VideoType | "auto"; label: string }[] = [
@@ -38,7 +38,8 @@ export default function Studio() {
   const [prompt, setPrompt] = useState("");
   const [type, setType] = useState<VideoType | "auto">("auto");
   const [duration, setDuration] = useState(30);
-  const [format, setFormat] = useState<"vertical" | "horizontal">("vertical");
+  const [format, setFormat] = useState<ExportFormat>("vertical");
+  const [resolution, setResolution] = useState<ExportResolution>("1080p");
   const [captionStyle, setCaptionStyle] = useState("dark");
   const [job, setJob] = useState<JobFields>({ brand: "", price: "", location: "", phone: "" });
   const [brandColor, setBrandColor] = useState("#059669");
@@ -184,6 +185,7 @@ export default function Studio() {
       const result = await exportVideo({
         scenes,
         format,
+        resolution,
         captionStyle,
         brandColor,
         job,
@@ -336,7 +338,7 @@ export default function Studio() {
             Your prompt changed — the video below is outdated. Press Generate video to make the new one. Download is blocked until then.
           </p>
         )}
-        <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-5">
           <div>
             <label className={labelClass} htmlFor="type">Video type</label>
             <select id="type" className={selectClass} value={type} onChange={(e) => setType(e.target.value as VideoType | "auto")}>
@@ -355,9 +357,18 @@ export default function Studio() {
           </div>
           <div>
             <label className={labelClass} htmlFor="format">Format</label>
-            <select id="format" className={selectClass} value={format} onChange={(e) => setFormat(e.target.value as "vertical" | "horizontal")}>
+            <select id="format" className={selectClass} value={format} onChange={(e) => setFormat(e.target.value as ExportFormat)}>
               <option value="vertical">Vertical 9:16</option>
               <option value="horizontal">Horizontal 16:9</option>
+              <option value="square">Square 1:1</option>
+            </select>
+          </div>
+          <div>
+            <label className={labelClass} htmlFor="resolution">Resolution</label>
+            <select id="resolution" className={selectClass} value={resolution} onChange={(e) => setResolution(e.target.value as ExportResolution)}>
+              <option value="720p">{RESOLUTIONS["720p"][format].label}</option>
+              <option value="1080p">{RESOLUTIONS["1080p"][format].label} (recommended)</option>
+              <option value="4k">{RESOLUTIONS["4k"][format].label}</option>
             </select>
           </div>
           <div>
@@ -370,6 +381,11 @@ export default function Studio() {
           </div>
         </div>
 
+        {resolution === "4k" && (
+          <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800 ring-1 ring-amber-200">
+            4K needs a powerful device/browser and makes a large file. If your device rejects 4K encoding, Inviki automatically retries Full HD 1080p. Source clips may be lower resolution, so 4K is an enhanced/upscaled output with sharp captions — not native 4K source detail.
+          </p>
+        )}
         <details className="mt-5 rounded-2xl bg-emerald-50/60 p-4 ring-1 ring-emerald-900/5">
           <summary className="cursor-pointer text-sm font-bold text-emerald-950">
             More options (optional — you can skip this)
@@ -455,7 +471,7 @@ export default function Studio() {
             <>
               <p className="mt-3 font-bold text-emerald-950">{plan.title}</p>
               <p className="text-sm text-emerald-900/60">
-                {scenes.length} scenes · {plan.totalDuration} seconds · {format === "vertical" ? "Vertical" : "Horizontal"} · You can edit everything.
+                {scenes.length} scenes · {plan.totalDuration} seconds · {format === "vertical" ? "Vertical" : format === "square" ? "Square" : "Horizontal"} · {RESOLUTIONS[resolution][format].label} · You can edit everything.
               </p>
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
                 {scenes.map((scene, i) => (
@@ -544,7 +560,7 @@ export default function Studio() {
             <>
               <div
                 className={`relative mx-auto mt-5 overflow-hidden rounded-[2rem] bg-emerald-950 shadow-2xl ring-4 ring-emerald-950/90 ${
-                  format === "vertical" ? "aspect-[9/16] max-w-70" : "aspect-video w-full"
+                  format === "vertical" ? "aspect-[9/16] max-w-70" : format === "square" ? "aspect-square max-w-105" : "aspect-video w-full"
                 }`}
               >
                 <video
@@ -629,13 +645,16 @@ export default function Studio() {
               )}
               {exportStatus && <p className="mt-3 text-sm font-medium text-emerald-900/80">{exportStatus}</p>}
               {exportResult && (
+                <>
                 <a
                   href={exportResult.url}
                   download={`inviki-video.${exportResult.extension}`}
                   className="mt-3 block rounded-2xl bg-emerald-950 px-5 py-4 text-center font-black text-white hover:bg-emerald-900"
                 >
-                  Save your video (.{exportResult.extension}, {exportResult.sizeMb} MB)
+                  Save your video (.{exportResult.extension}, {exportResult.width}×{exportResult.height}, {exportResult.sizeMb} MB)
                 </a>
+                <p className="mt-2 text-xs font-medium text-emerald-900/60">Made with: {exportResult.engine}</p>
+                </>
               )}
 
               <div className="mt-6">
