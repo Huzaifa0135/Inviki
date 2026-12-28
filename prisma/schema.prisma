@@ -1,0 +1,63 @@
+// Inviki database — PostgreSQL via Prisma.
+// Stores saved projects, their scenes, and generation history.
+// The video itself is generated in the browser by code; no rendered
+// video files are stored in the database.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id          String       @id @default(cuid())
+  title       String
+  prompt      String
+  type        String // story | promo | lesson | explainer | listing | facts
+  format      String       @default("vertical") // vertical | horizontal
+  duration    Int          @default(30) // seconds
+  brandColor  String       @default("#059669")
+  brandName   String?
+  price       String?
+  location    String?
+  phone       String?
+  socialText  String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  scenes      Scene[]
+  generations Generation[]
+}
+
+model Scene {
+  id         String  @id @default(cuid())
+  projectId  String
+  project    Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  position   Int
+  label      String
+  caption    String // on-screen text
+  voice      String // narration line
+  clipId     String // id in public/clips, e.g. "manpark"
+  clipTitle  String
+  note       String  @default("") // honest closest-clip note, if any
+  duration   Int // seconds
+  relevance  Float   @default(0)
+  gate       String  @default("") // pass | reuse | neutral
+
+  @@index([projectId, position])
+}
+
+model Generation {
+  id        String   @id @default(cuid())
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  prompt    String
+  type      String
+  format    String   @default("vertical")
+  duration  Int      @default(30)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

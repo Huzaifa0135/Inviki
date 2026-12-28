@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: Manrope, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --color-inviki-bg: #f7faf8;
+  --color-inviki-ink: #10201a;
+  --color-inviki-muted: #5b6b62;
+  --color-inviki-accent: #059669;
+  --color-inviki-soft: #d1fae5;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #f7faf8;
+  color: #10201a;
+}

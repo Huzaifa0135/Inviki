@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: inviki-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: inviki
+      POSTGRES_PASSWORD: inviki
+      POSTGRES_DB: inviki
+    ports:
+      - "5432:5432"
+    volumes:
+      - inviki-pgdata:/var/lib/postgresql/data
+volumes:
+  inviki-pgdata:
